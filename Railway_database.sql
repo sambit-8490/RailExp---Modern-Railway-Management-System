@@ -650,3 +650,139 @@ Insert into Generalseatavailability values (45,12603,"2021:10:25",30,0,0,0,25,0,
 Insert into Generalseatavailability values (46,12603,"2021:10:25",30,0,0,0,25,0,0,0,15,0,0,0,5,0,0,0,0,0,0,0);
 Insert into Generalseatavailability values (47,12603,"2021:10:25",30,0,0,0,25,0,0,0,15,0,0,0,5,0,0,0,0,0,0,0);
 Insert into Generalseatavailability values (48,12603,"2021:10:25",30,0,0,0,25,0,0,0,15,0,0,0,5,0,0,0,0,0,0,0);
+
+-- ============================================================
+-- NEW ADDITIONS BELOW (appended by Claude)
+-- Verified against the audit above:
+--   * Max RouteID in original file = 58  -> new routes start at 59
+--   * Max Trainno in original file = 12759 -> new trains start at 10100
+--   * Howrah already exists as Station code "HWH" -- reused, not duplicated
+--   * Only missing station was "BBSR" (Bhubaneswar)
+-- ============================================================
+
+-- ---- Missing station ----------------------------------------
+Insert into Station values ("BBSR","Bhubaneswar");
+
+-- All new trains below reuse the existing "Express" Traincategory
+-- (SL 4/40, 3A 3/30, 2A 2/20, 1A 1/10, Foodservicetype "Normal")
+
+-- ============================================================
+-- TRAIN 1: BBSR -> HWH   (Trainno 10100 / RouteID 59)
+-- ============================================================
+Insert into Traindetails values
+  (10100,"BBSR-HWH SF Express","Express","BBSR","08:00:00","HWH","12:30:00",0,1,1,1,1,1,1,1);
+Insert into Route values (59,10100,"BBSR","08:00:00",1,"HWH","12:30:00",1,1);
+Insert into Generalrouteprices values (59,120,300,400,500,0);
+Insert into Tatkalrouteprices values  (59,150,350,450,550,0);
+Insert into Generalseatavailability values
+  (59,10100,"2026-08-20",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (59,10100,"2026-08-20",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+-- ============================================================
+-- TRAIN 2: HWH -> BBSR  (return leg, Trainno 10101 / RouteID 60)
+-- ============================================================
+Insert into Traindetails values
+  (10101,"HWH-BBSR SF Express","Express","HWH","14:00:00","BBSR","18:30:00",0,1,1,1,1,1,1,1);
+Insert into Route values (60,10101,"HWH","14:00:00",1,"BBSR","18:30:00",1,1);
+Insert into Generalrouteprices values (60,120,300,400,500,0);
+Insert into Tatkalrouteprices values  (60,150,350,450,550,0);
+Insert into Generalseatavailability values
+  (60,10101,"2026-08-20",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (60,10101,"2026-08-20",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+-- ============================================================
+-- TRAIN 3: NDLS -> MAS   (New Delhi -> Chennai Central)
+--          Trainno 10102 / RouteID 61
+-- ============================================================
+Insert into Traindetails values
+  (10102,"NDLS-MAS Duronto Express","Express","NDLS","11:00:00","MAS","10:30:00",0,1,0,1,0,1,0,1);
+Insert into Route values (61,10102,"NDLS","11:00:00",1,"MAS","10:30:00",2,1);
+Insert into Generalrouteprices values (61,600,1100,1500,1900,0);
+Insert into Tatkalrouteprices values  (61,700,1300,1750,2200,0);
+Insert into Generalseatavailability values
+  (61,10102,"2026-08-20",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (61,10102,"2026-08-20",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+-- ============================================================
+-- TRAIN 4: MAS -> NDLS  (return leg, Trainno 10103 / RouteID 62)
+-- ============================================================
+Insert into Traindetails values
+  (10103,"MAS-NDLS Duronto Express","Express","MAS","15:00:00","NDLS","14:30:00",0,1,0,1,0,1,0,1);
+Insert into Route values (62,10103,"MAS","15:00:00",1,"NDLS","14:30:00",2,1);
+Insert into Generalrouteprices values (62,600,1100,1500,1900,0);
+Insert into Tatkalrouteprices values  (62,700,1300,1750,2200,0);
+Insert into Generalseatavailability values
+  (62,10103,"2026-08-20",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (62,10103,"2026-08-20",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+-- ============================================================
+-- TRAIN 5: SC -> ADI   (Secunderabad -> Ahmedabad)
+--          Trainno 10104 / RouteID 63
+-- ============================================================
+Insert into Traindetails values
+  (10104,"SC-ADI Express","Express","SC","09:30:00","ADI","06:15:00",0,0,1,0,1,0,1,0);
+Insert into Route values (63,10104,"SC","09:30:00",1,"ADI","06:15:00",2,1);
+Insert into Generalrouteprices values (63,450,850,1100,1400,0);
+Insert into Tatkalrouteprices values  (63,520,950,1250,1600,0);
+Insert into Generalseatavailability values
+  (63,10104,"2026-08-20",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (63,10104,"2026-08-20",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+-- ============================================================
+-- TRAIN 6: ADI -> SC  (return leg, Trainno 10105 / RouteID 64)
+-- ============================================================
+Insert into Traindetails values
+  (10105,"ADI-SC Express","Express","ADI","19:00:00","SC","15:45:00",0,0,1,0,1,0,1,0);
+Insert into Route values (64,10105,"ADI","19:00:00",1,"SC","15:45:00",2,1);
+Insert into Generalrouteprices values (64,450,850,1100,1400,0);
+Insert into Tatkalrouteprices values  (64,520,950,1250,1600,0);
+Insert into Generalseatavailability values
+  (64,10105,"2026-08-20",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (64,10105,"2026-08-20",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+-- ============================================================
+-- SEED TEMPLATE ROWS (2021-10-24) for the 6 new trains above
+--
+-- Root cause: backend/app/main.py's /api/admin/release endpoint
+-- hardcodes seed_date = "2021:10:24" as the template row it
+-- copies FROM when releasing seats for a new date. The new
+-- trains (10100-10105) only had a row for 2026-08-20, so that
+-- endpoint couldn't find a template for them. These rows fix
+-- that, matching the same seat counts already seeded above.
+-- ============================================================
+
+Insert into Generalseatavailability values
+  (59,10100,"2021-10-24",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (59,10100,"2021-10-24",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+Insert into Generalseatavailability values
+  (60,10101,"2021-10-24",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (60,10101,"2021-10-24",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+Insert into Generalseatavailability values
+  (61,10102,"2021-10-24",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (61,10102,"2021-10-24",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+Insert into Generalseatavailability values
+  (62,10103,"2021-10-24",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (62,10103,"2021-10-24",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+Insert into Generalseatavailability values
+  (63,10104,"2021-10-24",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (63,10104,"2021-10-24",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);
+
+Insert into Generalseatavailability values
+  (64,10105,"2021-10-24",40,0,0,0,30,0,0,0,20,0,0,0,10,0,0,0,0,0,0,0);
+Insert into Tatkalseatavailability values
+  (64,10105,"2021-10-24",10,0,0,0,5,0,0,0,5,0,0,0,5,0,0,0,0,0,0,0);

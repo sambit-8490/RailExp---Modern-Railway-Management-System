@@ -745,6 +745,19 @@ def admin_create_train(
     except ValueError:
         raise HTTPException(status_code=400, detail="Times must be in HH:MM:SS format")
 
+    # Validate FKs up front so we fail with a clear 400, not a raw 500 IntegrityError
+    start_station = db.query(models.Station).filter(models.Station.Stationcode == payload.Startstation).first()
+    if not start_station:
+        raise HTTPException(status_code=400, detail=f"Source station '{payload.Startstation}' does not exist")
+
+    end_station = db.query(models.Station).filter(models.Station.Stationcode == payload.Endstation).first()
+    if not end_station:
+        raise HTTPException(status_code=400, detail=f"Destination station '{payload.Endstation}' does not exist")
+
+    category = db.query(models.Traincategory).filter(models.Traincategory.Category == payload.Traincategory).first()
+    if not category:
+        raise HTTPException(status_code=400, detail=f"Train category '{payload.Traincategory}' does not exist")
+
     train = models.Traindetails(
         Trainno=payload.Trainno,
         Trainname=payload.Trainname,
@@ -763,8 +776,73 @@ def admin_create_train(
         Sunday=payload.Sunday
     )
     db.add(train)
+    db.flush()  # assign/validate within the same transaction before creating dependents
+
+    # ---- Auto-generate the "sheet": one direct Route leg + prices + seats ----
+    # NOTE: only creates ONE leg (Source -> Destination). If Totalhalts > 0,
+    # the real intermediate stops still need to be added via POST /api/admin/routes
+    # (plus matching price/seat rows, which don't have dedicated endpoints yet).
+
+    new_route_id = (db.query(func.max(models.Route.RouteID)).scalar() or 0) + 1
+
+    route = models.Route(
+        RouteID=new_route_id,
+        Trainno=payload.Trainno,
+        Deptstation=payload.Startstation,
+        Depttime=stime,
+        Deptday=1,
+        Arrivalstation=payload.Endstation,
+        Arrivaltime=etime,
+        Arrivalday=1,
+        Stopnumber=1
+    )
+    db.add(route)
+    db.flush()  # force Route row to exist in the DB before inserting dependent
+                # price/seat rows -- Generalrouteprices/Tatkalrouteprices models
+                # don't declare ForeignKey("Route.RouteID"), so SQLAlchemy can't
+                # infer insert order automatically and may batch them out of order
+
+    # Placeholder pricing - adjust these defaults to whatever makes sense,
+    # or extend TrainCreate/the form to collect real fares per class.
+    gen_price = models.Generalrouteprices(
+        RouteID=new_route_id, SLprice=100, AC3_price=250, AC2_price=350, AC1_price=500, CCprice=0
+    )
+    tatkal_price = models.Tatkalrouteprices(
+        RouteID=new_route_id, SLprice=120, AC3_price=300, AC2_price=400, AC1_price=600, CCprice=0
+    )
+    db.add(gen_price)
+    db.add(tatkal_price)
+
+    # Seat counts pulled from the train's Traincategory (already defines
+    # SLseats/AC3_seats/etc. per category) so capacity is at least consistent
+    # with what the category advertises, rather than another hardcoded guess.
+    template_date = date(2021, 10, 24)  # matches /api/admin/release's hardcoded seed_date
+
+    gen_seats = models.Generalseatavailability(
+        RouteID=new_route_id, Trainno=payload.Trainno, Date=template_date,
+        SLseats=category.SLseats or 0, SLCF=0, SLWL=0, SLRAC=0,
+        AC3_seats=category.AC3_seats or 0, AC3_CF=0, AC3_WL=0, AC3_RAC=0,
+        AC2_seats=category.AC2_seats or 0, AC2_CF=0, AC2_WL=0, AC2_RAC=0,
+        AC1_seats=category.AC1_seats or 0, AC1_CF=0, AC1_WL=0, AC1_RAC=0,
+        CCseats=category.CCseats or 0, CCCF=0, CCWL=0, CCRAC=0
+    )
+    tatkal_seats = models.Tatkalseatavailability(
+        RouteID=new_route_id, Trainno=payload.Trainno, Date=template_date,
+        SLseats=int((category.SLseats or 0) * 0.25), SLCF=0, SLWL=0, SLRAC=0,
+        AC3_seats=int((category.AC3_seats or 0) * 0.25), AC3_CF=0, AC3_WL=0, AC3_RAC=0,
+        AC2_seats=int((category.AC2_seats or 0) * 0.25), AC2_CF=0, AC2_WL=0, AC2_RAC=0,
+        AC1_seats=int((category.AC1_seats or 0) * 0.25), AC1_CF=0, AC1_WL=0, AC1_RAC=0,
+        CCseats=int((category.CCseats or 0) * 0.25), CCCF=0, CCWL=0, CCRAC=0
+    )
+    db.add(gen_seats)
+    db.add(tatkal_seats)
+
     db.commit()
-    return {"status": "success", "message": "Train created successfully"}
+    return {
+        "status": "success",
+        "message": "Train, route, prices, and seat availability created successfully",
+        "RouteID": new_route_id
+    }
 
 
 @app.put("/api/admin/trains/{trainno}")

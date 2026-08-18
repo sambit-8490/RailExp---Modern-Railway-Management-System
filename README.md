@@ -51,7 +51,7 @@
   * *Service Performance*: Bar Chart tracking ticket counts per train.
   * *Quota Split*: Pie Chart dividing General vs. Tatkal ticket purchases.
   * *Catering Preferences*: Donut Chart summarizing passenger menu metrics.
-* **Train CRUD & Route Managers**: Full GUI forms enabling admins to create new train schedules, edit parameters, delete trains, and define intermediate route stops (station sequence, arrival/departure day indexes, timings).
+* **Train CRUD & Route Managers**: Full GUI forms enabling admins to create new train schedules, edit parameters, delete trains, and define intermediate route stops (station sequence, arrival/departure day indexes, timings). Creating a train also auto-generates a direct route leg, general/tatkal pricing, and seat availability so it's immediately searchable and bookable (see [API Endpoints](#-api-endpoints) below for details and limitations).
 * **Inventory Release Utility**: Lets admins copy base templates and instantiate general/tatkal ticket counts for target dates.
 
 ---
@@ -150,6 +150,8 @@ AC3_seats = Column("3Aseats", Integer)
 AC2_seats = Column("2Aseats", Integer)
 ```
 
+> **⚠️ Known model/schema mismatch:** `Generalrouteprices` and `Tatkalrouteprices` do **not** currently declare `ForeignKey("Route.RouteID")` on their `RouteID` column in `models.py`, even though the actual MySQL schema enforces that constraint. This means SQLAlchemy can't automatically infer safe insert ordering across these tables — any code that creates a `Route` row and a matching `Generalrouteprices`/`Tatkalrouteprices` row in the same session must call `db.flush()` after the `Route` insert, or the dependent insert can fail with a `FOREIGN KEY constraint fails` `IntegrityError`. Recommended fix: add the missing `ForeignKey()` declarations to both classes.
+
 ---
 
 ## 📡 API Endpoints
@@ -169,9 +171,9 @@ AC2_seats = Column("2Aseats", Integer)
 
 ### 🛡️ Admin Controls
 * `GET /api/admin/analytics`: Collects daily revenue timelines, bookings count, quotas, and food metrics. Requires **Admin JWT**.
-* `POST /api/admin/release`: Copies availability templates for general or tatkal seats on a given date. Requires **Admin JWT**.
+* `POST /api/admin/release`: Copies availability templates for general or tatkal seats onto a target date. **Template lookup is a hardcoded date (`2021-10-24`)** — a train must have `Generalseatavailability`/`Tatkalseatavailability` rows seeded on exactly that date, or this returns `404 Seed seat templates not found for this train`. Requires **Admin JWT**.
 * `GET /api/admin/trains`: Retrieves all train details. Requires **Admin JWT**.
-* `POST /api/admin/trains`: Creates a new train schedule. Requires **Admin JWT**.
+* `POST /api/admin/trains`: Creates a new train schedule. Also auto-creates one **direct** `Route` leg (Source → Destination), matching `Generalrouteprices`/`Tatkalrouteprices` rows, and `Generalseatavailability`/`Tatkalseatavailability` rows (seeded with placeholder pricing and capacity pulled from the train's `Traincategory`, on the `2021-10-24` template date). **Limitation:** if `Totalhalts > 0` is submitted, only the single summary leg is created — real intermediate stops still require separate `POST /api/admin/routes` calls per leg, which currently have no matching price/seat endpoints of their own. Requires **Admin JWT**.
 * `PUT /api/admin/trains/{trainno}`: Modifies existing train parameters. Requires **Admin JWT**.
 * `DELETE /api/admin/trains/{trainno}`: Deletes a train service. Requires **Admin JWT**.
 * `POST /api/admin/routes`: Adds intermediate stops to a train route. Requires **Admin JWT**.
@@ -201,9 +203,11 @@ Make sure **Docker Desktop** is running, then execute:
 ```bash
 docker-compose up --build
 ```
-* **React Frontend**: [http://localhost:8080](http://localhost:8080) (Port 8080)
+* **React Frontend**: [http://localhost:8002](http://localhost:8002) (Port 8002)
 * **FastAPI Backend**: [http://localhost:8081](http://localhost:8081) (Port 8081)
 * **MySQL Database**: `localhost:3308`
+
+> **Note:** the backend container connects to MySQL using the Docker Compose service name (`db`), not `localhost` — see [Environment Configurations](#-environment-configurations) below. Using `localhost` in `DATABASE_URL` only works for the bare-metal setup (Option B), since inside a container `localhost` refers to that container itself, not the `db` service.
 
 ---
 
@@ -238,10 +242,11 @@ npm run dev
 
 ## ⚙️ Environment Configurations
 
-Create a `.env` file inside the `backend/` directory with the following variables:
+Create a `.env` file inside the `backend/` directory with the following variables.
 
+**For Option A (Docker):**
 ```ini
-DATABASE_URL=mysql+pymysql://root:Ganesh%40123@localhost:3306/Railway
+DATABASE_URL=mysql+pymysql://root:Demo%40123@db:3306/Railway
 SECRET_KEY=super-secret-key-for-development-auth-session
 
 # SMTP Mail Server configurations
@@ -251,6 +256,21 @@ MAIL_USERNAME=your-email@gmail.com
 MAIL_PASSWORD=your-app-specific-passcode
 MAIL_FROM=your-email@gmail.com
 ```
+
+**For Option B (bare-metal):**
+```ini
+DATABASE_URL=mysql+pymysql://root:Demo%40123@localhost:3306/Railway
+SECRET_KEY=super-secret-key-for-development-auth-session
+
+# SMTP Mail Server configurations
+MAIL_SERVER=smtp.gmail.com
+MAIL_PORT=465
+MAIL_USERNAME=your-email@gmail.com
+MAIL_PASSWORD=your-app-specific-passcode
+MAIL_FROM=your-email@gmail.com
+```
+
+> Replace `Demo%40123` with your actual MySQL root password, URL-encoded (`@` → `%40`). This must match `MYSQL_ROOT_PASSWORD` in `docker-compose.yml` for Option A.
 
 ---
 

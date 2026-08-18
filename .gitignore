@@ -2,10 +2,10 @@
 __pycache__/
 *.py[cod]
 *$py.class
-.env
+# .env
 venv/
 .venv/
-env/
+# env/
 .pytest_cache/
 
 # Node / Frontend
